@@ -1,0 +1,60 @@
+# Notification Prioritization Rules
+# ─────────────────────────────────────────────────────────────────────────────
+# Rules are evaluated TOP-TO-BOTTOM; first match wins.
+# Supported actions: now | later | never
+# Supported condition fields: event_type, source, priority_hint, channel, user_id
+# All condition fields are optional — omit to match any value.
+# Hot-reload: changes here take effect within 5 seconds, no restart needed.
+# ─────────────────────────────────────────────────────────────────────────────
+
+rules:
+  # ── Hard suppression rules ─────────────────────────────────────────────────
+
+  - rule_id: suppress_promo_sms
+    condition:
+      event_type: promotion
+      channel: sms
+    action: never
+    rationale: Promotional messages must never be sent via SMS — too intrusive.
+    active: true
+
+  - rule_id: suppress_system_events_low
+    condition:
+      event_type: system_event
+      priority_hint: low
+    action: never
+    rationale: Low-priority system events (heartbeats, telemetry) should be suppressed.
+    active: true
+
+  # ── Deferral rules ─────────────────────────────────────────────────────────
+
+  - rule_id: defer_promotions
+    condition:
+      event_type: promotion
+    action: later
+    rationale: Promotional notifications are always deferred to digest window.
+    active: true
+
+  - rule_id: defer_updates_low
+    condition:
+      event_type: update
+      priority_hint: low
+    action: later
+    rationale: Low-priority update notifications should be batched.
+    active: true
+
+  # ── Immediate delivery rules ───────────────────────────────────────────────
+
+  - rule_id: immediate_security_alerts
+    condition:
+      event_type: security_alert
+    action: now
+    rationale: Security alerts must always be delivered immediately regardless of fatigue.
+    active: true
+
+  - rule_id: immediate_payment_alerts
+    condition:
+      event_type: payment_alert
+    action: now
+    rationale: Payment confirmations and failures are time-sensitive.
+    active: true

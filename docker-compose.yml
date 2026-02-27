@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=sqlite+aiosqlite:///./notif_engine.db
+      # Optional: set to use AI scoring
+      # - AI_SCORER_URL=https://api.openai.com/v1
+      # - AI_SCORER_API_KEY=sk-...
+    volumes:
+      - ./rules:/app/rules
+      - ./notif_engine.db:/app/notif_engine.db
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
